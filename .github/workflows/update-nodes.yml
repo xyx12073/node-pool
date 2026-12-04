@@ -21,11 +21,7 @@ jobs:
 
       - name: Install LiteSpeedTest
         run: |
-          ASSET_URL=$(curl -s https://api.github.com/repos/xxf098/LiteSpeedTest/releases/latest \
-            | grep -o '"browser_download_url": "[^"]*linux-amd64[^"]*"' \
-            | head -n1 | cut -d '"' -f4)
-          if [ -z "$ASSET_URL" ]; then echo "LiteSpeedTest asset not found"; exit 1; fi
-          wget -q "$ASSET_URL" -O lite.zip
+          wget -q "https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip" -O lite.zip
           unzip -o lite.zip
           chmod +x lite
 
