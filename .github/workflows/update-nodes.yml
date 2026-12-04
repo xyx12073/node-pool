@@ -21,10 +21,9 @@ jobs:
 
       - name: Install LiteSpeedTest
         run: |
-          # 拉取最新的可用发布版本
-          LATEST_TAG=$(curl -fsSL https://api.github.com/repos/xxf098/LiteSpeedTest/releases/latest | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
-          curl -fL --retry 5 --retry-delay 2 -o lite.zip "https://github.com/xxf098/LiteSpeedTest/releases/download/${LATEST_TAG}/lite-linux-amd64.zip"
-          unzip -o lite.zip
+          # 使用备用镜像源下载 .gz 格式的轻量测速核心
+          curl -fL --retry 5 --retry-delay 2 -o lite.gz "https://github.com/alanbobs999/LiteSpeedTest/releases/download/v0.11.2m/lite-linux-amd64-v0.11.2m.gz"
+          gunzip lite.gz
           chmod +x lite
 
       - name: Run aggregator
