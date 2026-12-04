@@ -21,8 +21,9 @@ jobs:
 
       - name: Install LiteSpeedTest
         run: |
-          curl -fL --retry 5 --retry-delay 2 -o lite.zip "https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip"
-          unzip -o lite.zip
+          # 使用社区可用镜像下载 .gz 格式测速核心
+          curl -fL --retry 5 --retry-delay 2 -o lite.gz "https://github.com/alanbobs999/LiteSpeedTest/releases/download/v0.11.2m/lite-linux-amd64-v0.11.2m.gz"
+          gunzip -f lite.gz
           chmod +x lite
 
       - name: Run aggregator
