@@ -19,12 +19,12 @@ jobs:
       - name: Install Python deps
         run: pip install requests pyyaml
 
-      - name: Install LiteSpeedTest
+      - name: Install clash-speedtest
         run: |
-          # 使用社区镜像下载 .gz 格式的测速核心
-          curl -fL --retry 5 --retry-delay 2 -o lite.gz "https://github.com/alanbobs999/LiteSpeedTest/releases/download/v0.11.2m/lite-linux-amd64-v0.11.2m.gz"
-          gunzip -f lite.gz
-          chmod +x lite
+          # 使用 gyyst 维护的 clash-speedtest 版本
+          curl -fL --retry 5 --retry-delay 2 -o clash-speedtest.tar.gz "https://github.com/gyyst/clash-speedtest/releases/latest/download/clash-speedtest_Linux_x86_64.tar.gz"
+          tar -xzf clash-speedtest.tar.gz
+          chmod +x clash-speedtest
 
       - name: Run aggregator
         env:
