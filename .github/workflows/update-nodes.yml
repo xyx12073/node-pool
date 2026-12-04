@@ -1,3 +1,4 @@
+
 name: Update Node Pool
 
 on:
@@ -21,7 +22,7 @@ jobs:
 
       - name: Install LiteSpeedTest
         run: |
-          wget -q "https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip" -O lite.zip
+          curl -fL --retry 5 --retry-delay 2 -o lite.zip "https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip"
           unzip -o lite.zip
           chmod +x lite
 
