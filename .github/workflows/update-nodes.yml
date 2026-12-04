@@ -19,12 +19,11 @@ jobs:
       - name: Install Python deps
         run: pip install requests pyyaml
 
-      - name: Install clash-speedtest
+      - name: Install LiteSpeedTest
         run: |
-          # 从 gyyst/clash-speedtest 的 Release 下载最新 Linux 版本[reference:2]
-          wget https://github.com/gyyst/clash-speedtest/releases/latest/download/clash-speedtest_Linux_x86_64.tar.gz -O clash-speedtest.tar.gz
-          tar -xzf clash-speedtest.tar.gz
-          chmod +x clash-speedtest
+          curl -fL --retry 5 --retry-delay 2 -o lite.zip "https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip"
+          unzip -o lite.zip
+          chmod +x lite
 
       - name: Run aggregator
         env:
