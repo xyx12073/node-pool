@@ -32,7 +32,6 @@ ASN_ENRICH_MAX = 200
 STRICT_LATENCY = 100
 STRICT_SPEED   = 500
 
-
 # ==================== 解析 ====================
 def parse_proxies(text):
     proxies = []
@@ -71,7 +70,6 @@ def parse_proxies(text):
         pass
     return proxies
 
-
 def dedupe(proxies):
     seen, out = set(), []
     for p in proxies:
@@ -80,7 +78,6 @@ def dedupe(proxies):
         if h not in seen:
             seen.add(h); out.append(p)
     return out
-
 
 # ==================== 三层原生家宽判定 ====================
 def ripestat_asn(ip):
@@ -94,9 +91,7 @@ def ripestat_asn(ip):
         pass
     return "", None
 
-
 def scamalytics_flag(ip):
-    """Scamalytics 无稳定免费 API，用其公开判定关键词做轻量旁证"""
     try:
         r = requests.get(f"https://scamalytics.com/ip/{ip}", timeout=8,
                          headers={"User-Agent": "Mozilla/5.0"})
@@ -108,7 +103,6 @@ def scamalytics_flag(ip):
     except Exception:
         pass
     return None, None
-
 
 def enrich_origin(proxies):
     for p in proxies:
@@ -128,8 +122,7 @@ def enrich_origin(proxies):
         time.sleep(0.2)
     return proxies
 
-
-# ==================== LiteSpeedTest 真实测速 ====================
+# ==================== clash-speedtest 真实测速 ====================
 def speed_test(proxies):
     dict_nodes = [p for p in proxies if isinstance(p.get("raw"), dict)]
     if not dict_nodes:
@@ -149,11 +142,18 @@ def speed_test(proxies):
         yaml.safe_dump(config, f, allow_unicode=True)
 
     try:
+        # 调用 clash-speedtest 输出 json 格式
         subprocess.run(
-            ["./lite", "-c", "test_config.yaml",
-             "-test", "http://cachefly.cachefly.net/10mb.test",
-             "-timeout", "5", "-concurrency", "16",
-             "-output", "speed.json"],
+            [
+                "./clash-speedtest",
+                "-c", "test_config.yaml",
+                "-output", "result.json",
+                "-timeout", "5s",
+                "-concurrent", "16",
+                "-max-latency", "2000ms",
+                "-min-download-speed", "0.5",
+                "-min-upload-speed", "0",
+            ],
             timeout=600, check=False,
         )
     except Exception as e:
@@ -162,14 +162,17 @@ def speed_test(proxies):
             p["latency_ms"] = 9999; p["speed_mbps"] = 0
         return proxies
 
+    # 解析测速结果
     try:
-        with open("speed.json") as f:
+        with open("result.json", "r", encoding="utf-8") as f:
             results = json.load(f)
         speed_map = {}
         for item in results:
-            speed_map[item.get("name")] = {
+            # clash-speedtest 的输出字段可能是 name, delay, download_speed
+            nm = item.get("name")
+            speed_map[nm] = {
                 "latency":    item.get("delay", item.get("latency", 9999)),
-                "speed_mbps": round(item.get("speed", 0) / 1_000_000, 1),
+                "speed_mbps": round(item.get("download_speed", item.get("speed", 0)), 1),
             }
         for p in proxies:
             nm = p["raw"].get("name", p["name"]) if isinstance(p.get("raw"), dict) else p["name"]
@@ -177,11 +180,10 @@ def speed_test(proxies):
             p["latency_ms"] = m.get("latency", 9999)
             p["speed_mbps"] = m.get("speed_mbps", 0)
     except Exception as e:
-        print("parse speed.json failed:", e, file=sys.stderr)
+        print("parse result.json failed:", e, file=sys.stderr)
         for p in proxies:
             p["latency_ms"] = 9999; p["speed_mbps"] = 0
     return proxies
-
 
 # ==================== 评分与筛选 ====================
 def score_proxy(p):
@@ -204,7 +206,6 @@ def score_proxy(p):
     p["strict_pass"] = bool(residential and lat <= STRICT_LATENCY and spd >= STRICT_SPEED)
     p["renderable"] = isinstance(p.get("raw"), dict)
     return p
-
 
 def select_nodes(test_pool, uri_pool):
     for p in test_pool:
@@ -242,7 +243,6 @@ def select_nodes(test_pool, uri_pool):
     print(f"strict_pass={len(strict)}, selected={len(selected)}", file=sys.stderr)
     return selected
 
-
 # ==================== 重命名 & KV 上传 ====================
 def rename(selected):
     for i, p in enumerate(selected, 1):
@@ -251,7 +251,6 @@ def rename(selected):
         if isinstance(p.get("raw"), dict):
             p["raw"]["name"] = safe
     return selected
-
 
 def upload_kv(selected):
     account = os.environ["CF_ACCOUNT_ID"]
@@ -265,7 +264,6 @@ def upload_kv(selected):
     print("KV upload:", r.status_code, r.text[:200])
     with open("nodes.json", "w") as f:
         json.dump(selected, f, ensure_ascii=False, indent=2)
-
 
 def main():
     all_proxies = []
@@ -292,7 +290,6 @@ def main():
     selected = select_nodes(test_pool, uri_nodes)
     selected = rename(selected)
     upload_kv(selected)
-
 
 if __name__ == "__main__":
     main()
