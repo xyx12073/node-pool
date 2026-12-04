@@ -16,15 +16,17 @@ jobs:
         with:
           python-version: '3.11'
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
       - name: Install Python deps
         run: pip install requests pyyaml
 
       - name: Install clash-speedtest
         run: |
-          # 使用 gyyst 维护的 clash-speedtest 版本
-          curl -fL --retry 5 --retry-delay 2 -o clash-speedtest.tar.gz "https://github.com/gyyst/clash-speedtest/releases/latest/download/clash-speedtest_Linux_x86_64.tar.gz"
-          tar -xzf clash-speedtest.tar.gz
-          chmod +x clash-speedtest
+          go install github.com/faceair/clash-speedtest@latest
+          echo "$HOME/go/bin" >> $GITHUB_PATH
 
       - name: Run aggregator
         env:
