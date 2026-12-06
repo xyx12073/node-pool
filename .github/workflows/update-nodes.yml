@@ -16,17 +16,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.22'
-
       - name: Install Python deps
         run: pip install requests pyyaml
 
-      - name: Install clash-speedtest
+      - name: Install LiteSpeedTest
         run: |
-          go install github.com/faceair/clash-speedtest@latest
-          echo "$HOME/go/bin" >> $GITHUB_PATH
+          # 使用稳定有效的镜像下载
+          curl -fL --retry 5 --retry-delay 2 -o lite.zip "https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip" || curl -fL -o lite.zip "https://ghproxy.net/https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip"
+          unzip -o lite.zip
+          chmod +x lite
 
       - name: Run aggregator
         env:
