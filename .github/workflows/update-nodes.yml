@@ -1,1 +1,42 @@
+name: Update Node Pool
 
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python deps
+        run: pip install requests pyyaml
+
+      - name: Install LiteSpeedTest
+        run: |
+          # 使用稳定有效的镜像下载
+          curl -fL --retry 5 --retry-delay 2 -o lite.zip "https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip" || curl -fL -o lite.zip "https://ghproxy.net/https://github.com/xxf098/LiteSpeedTest/releases/download/v0.15.0/lite-linux-amd64.zip"
+          unzip -o lite.zip
+          chmod +x lite
+
+      - name: Run aggregator
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: python aggregate.py
+
+      - name: Commit fallback JSON
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add nodes.json 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "update nodes $(date -u +%Y-%m-%d)"
+          git push || true
